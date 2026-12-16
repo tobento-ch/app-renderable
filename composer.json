@@ -1,6 +1,6 @@
 {
     "name": "tobento/app-renderable",
-    "version": "2.0",
+    "version": "2.0.1",
     "type": "library",
     "description": "Renderable support for the app, wiring the renderable factory with media, html sanitizing and locales.",
     "keywords": [
@@ -36,7 +36,11 @@
     "require-dev": {
         "phpunit/phpunit": "^12.3",
         "vimeo/psalm": "^6.13",
+        "tobento/app-block": "^2.0",
         "tobento/app-testing": "^2.0"
+    },
+    "suggest": {
+        "tobento/app-block": "To render stored blocks with the blocks renderable"
     },
     "autoload": {
         "psr-4": {
