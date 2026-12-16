@@ -15,13 +15,13 @@ namespace Tobento\App\Renderable\Test\Feature;
 
 use Tobento\App\AppInterface;
 use Tobento\App\FileStorage\FilesystemStorageFactory;
+use Tobento\App\Language\ContentLanguagesInterface;
 use Tobento\App\Media\Feature\FileDownload;
 use Tobento\App\Media\Feature\FileDownloadSigned;
 use Tobento\App\Renderable\Boot\Renderable;
 use Tobento\App\Renderable\Test\Renderable\Badge;
 use Tobento\App\Renderable\Test\Renderable\BadgeFactory;
 use Tobento\Service\FileStorage\StoragesInterface;
-use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Renderable\CompositeRenderableFactoryInterface;
 use Tobento\Service\Renderable\RenderableFactoryInterface;
 use Tobento\Service\Renderable\Renderables;
@@ -78,10 +78,10 @@ class RenderableTest extends \Tobento\App\Testing\TestCase
         $this->assertFileExists($app->dir('views').'picture-definitions/renderable-files.json');
     }
     
-    public function testRenderablesUseCurrentLanguageKey()
+    public function testRenderablesUseCurrentContentLanguageKey()
     {
         $app = $this->bootingApp();
-        $key = $app->get(LanguagesInterface::class)->current()->key();
+        $key = $app->get(ContentLanguagesInterface::class)->current()->key();
         
         $renderables = new Renderables(
             mapping: ['website' => 'link'],
