@@ -11,8 +11,9 @@
 
 use Psr\Container\ContainerInterface;
 use Tobento\App\HtmlSanitizer\HtmlSanitizerInterface;
+use Tobento\App\Language\ContentLanguagesInterface;
+use Tobento\App\Renderable\BlocksFactory;
 use Tobento\App\Renderable\FileUrlGenerator;
-use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Renderable;
 
 return [
@@ -29,14 +30,15 @@ return [
     'interfaces' => [
         Renderable\RenderableFactoryInterface::class => static function (
             ContainerInterface $container,
-            LanguagesInterface $languages,
+            ContentLanguagesInterface $languages,
         ): Renderable\RenderableFactoryInterface {
             return new Renderable\RenderableFactory(
                 container: $container,
                 
                 // Custom renderable factories by type:
                 factories: [
-                    // 'badge' => BadgeFactory::class,
+                    // Renders stored blocks, requires app-block:
+                    'blocks' => BlocksFactory::class,
                 ],
                 
                 // Whether to generate images in background (queue).
@@ -51,7 +53,7 @@ return [
                 // Make sure the storages are supported by the file download features in the media config.
                 fileUrlGenerator: $container->get(FileUrlGenerator::class),
                 
-                // The language key used for translated values, as repositories store translations by language key:
+                // The content languages, as repositories store translations by language key:
                 locale: $languages->current()->key(),
                 localeFallbacks: $languages->fallbacks('key'),
             );
