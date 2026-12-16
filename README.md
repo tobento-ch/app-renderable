@@ -1,6 +1,6 @@
 # App Renderable
 
-App Renderable wiring the [Renderable Service](https://github.com/tobento-ch/service-renderable) with the app: file urls using the [App Media](https://github.com/tobento-ch/app-media) file download features, pictures, HTML sanitizing and the current language.
+App Renderable wiring the [Renderable Service](https://github.com/tobento-ch/service-renderable) with the app: file urls using the [App Media](https://github.com/tobento-ch/app-media) file download features, pictures, HTML sanitizing, the content languages and stored blocks.
 
 ## Table of Contents
 
@@ -17,6 +17,8 @@ App Renderable wiring the [Renderable Service](https://github.com/tobento-ch/ser
     - [Pictures](#pictures)
     - [Html Sanitizing](#html-sanitizing)
     - [Locale](#locale)
+    - [Available Renderables](#available-renderables)
+        - [Blocks](#blocks)
     - [Adding Renderable Types](#adding-renderable-types)
         - [Using The Config](#using-the-config)
         - [Using The App On Method](#using-the-app-on-method)
@@ -213,17 +215,17 @@ htmlSanitizer: static fn (string $html): string => $container->get(HtmlSanitizer
 
 ## Locale
 
-The renderable factory uses the current language key and fallbacks of the `LanguagesInterface` provided by the [App Language](https://github.com/tobento-ch/app-language), as repositories store translations by language key. If your repositories use other languages, such as area languages, adjust the `locale` and `localeFallbacks` in the ```app/config/renderable.php``` file accordingly:
+The renderable factory uses the current language key and fallbacks of the [content languages](https://github.com/tobento-ch/app-language#content-languages), as repositories store translations by language key. By default, these are the languages of the default area. If your app defines a [content area](https://github.com/tobento-ch/app-language#content-area), its languages are used instead.
+
+In the ```app/config/renderable.php``` file:
 
 ```php
-use Tobento\App\Language\AreaLanguagesInterface;
+use Tobento\App\Language\ContentLanguagesInterface;
 
 Renderable\RenderableFactoryInterface::class => static function (
     ContainerInterface $container,
-    AreaLanguagesInterface $areaLanguages,
+    ContentLanguagesInterface $languages,
 ): Renderable\RenderableFactoryInterface {
-    $languages = $areaLanguages->get('resources');
-    
     return new Renderable\RenderableFactory(
         // ...
         locale: $languages->current()->key(),
@@ -231,6 +233,88 @@ Renderable\RenderableFactoryInterface::class => static function (
     );
 },
 ```
+
+The same content languages are used by the repositories of other apps, such as the [App Block](https://github.com/tobento-ch/app-block), so the renderables and the stored values use the same locale.
+
+## Available Renderables
+
+Besides the [renderables of the Renderable Service](https://github.com/tobento-ch/service-renderable#available-renderables), the app provides the following renderables.
+
+### Blocks
+
+The `blocks` renderable type renders stored blocks of the [App Block](https://github.com/tobento-ch/app-block) editors, such as the value of a CRUD block editor field. It requires the app-block to be installed and booted, otherwise no blocks are rendered.
+
+```
+composer require tobento/app-block
+```
+
+**Blocks Factory**
+
+The `BlocksFactory` is added in the ```app/config/renderable.php``` file. You may change the view rendering the blocks, which is the `block/blocks` view of the app-block by default:
+
+```php
+use Tobento\App\Renderable\BlocksFactory;
+
+factories: [
+    'blocks' => [BlocksFactory::class, 'viewName' => 'blog/blocks'],
+],
+```
+
+Each block is created by the editor it was stored with, in the locale of the editor. Blocks of an editor not existing are skipped.
+
+Map the attribute storing the blocks to the `blocks` type:
+
+```php
+use Tobento\Service\Renderable\Repository\EntityFactory;
+
+$repository = new ArticleRepository(
+    storage: $storage,
+    table: 'articles',
+    entityFactory: new EntityFactory(
+        mapping: [
+            'title' => 'text',
+            'content' => 'blocks',
+        ],
+    ),
+);
+```
+
+In the view, add the css of the blocks and render them:
+
+```php
+<?php /** @var \Tobento\Service\Renderable\Repository\Entity $article */ ?>
+
+<?php $view->asset('assets/block/blocks.css'); ?>
+
+<h1><?= $view->esc($article->get('title')) ?></h1>
+
+<?= $view->esc($article->get('content')) ?>
+```
+
+**Blocks**
+
+The `blocks` type always creates a `Blocks` renderable, even if there are no blocks to render or the app-block is not installed. Use the `getAs` method to call its methods safely, as it also works if the attribute is not mapped:
+
+```php
+use Tobento\App\Renderable\Blocks;
+
+$blocks = $article->getAs(name: 'content', class: Blocks::class, type: 'blocks');
+
+// The created blocks, sorted by their sort order:
+$createdBlocks = $blocks->blocks();
+
+// The stored blocks:
+$storedBlocks = $blocks->value();
+
+// The rendered blocks, or an empty string if there are no blocks:
+$html = $blocks->render();
+
+// Render the blocks with another view:
+$blogBlocks = $blocks->withViewName(viewName: 'blog/blocks');
+$html = $blogBlocks->render();
+```
+
+Blocks placed in positions of a page are not stored in an attribute. They are rendered by the [Block Views Editor Middleware](https://github.com/tobento-ch/app-block#block-views-editor-middleware) of the app-block.
 
 ## Adding Renderable Types
 
